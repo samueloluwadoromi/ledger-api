@@ -1,0 +1,10 @@
+# Render Blueprint: one free web service and no database service.
+# The Python version comes from .python-version.
+services:
+  - type: web
+    name: ledger-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
