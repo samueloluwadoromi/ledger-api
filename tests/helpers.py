@@ -5,7 +5,7 @@ from contextlib import closing
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
-from httpx import Response
+from httpx2 import Response
 
 from app.db import connect
 from app.main import app

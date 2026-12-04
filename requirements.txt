@@ -1,12 +1,10 @@
 # Runtime
-fastapi==0.165.1
+# [standard] adds the "fastapi" command, which the hosting platform expects.
+fastapi[standard]==0.165.1
 pydantic==2.14.4
-# Pinned although FastAPI pulls it in: its test client has deprecated httpx, so a
-# future release could break the test suite without any change here.
-starlette==1.10.0
 uvicorn==0.55.0
 
 # Development
-httpx==0.29.0
+httpx2==2.17.1
 pytest==9.2.0
 ruff==0.17.6
