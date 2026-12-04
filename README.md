@@ -114,9 +114,11 @@ transfer is limited to $1,000,000.00.
 disagree with the history. The cost is that reading a balance takes longer as an account's history
 grows. An index covers the sum, and a busy system would add periodic balance snapshots.
 
-**Writes use `BEGIN IMMEDIATE`.** It takes the write lock before the balance is read. Without it, two
-requests could both see enough money and both spend it. The tradeoff is that only one write runs at
-a time. A request that waits more than 5 seconds gets a `503`, and nothing is saved.
+**Writes use `BEGIN IMMEDIATE`.** It takes the write lock before the balance is read, so requests take
+turns and each one sees the latest balance. With no transaction, two requests could both see enough
+money and both spend it. With a plain `BEGIN`, SQLite would refuse the second one with an error
+instead of letting it wait. The tradeoff is that only one write runs at a time. A request that waits
+more than 5 seconds gets a `503`, and nothing is saved.
 
 **Idempotency records commit with the transfer.** There is no moment when one exists without the
 other.
