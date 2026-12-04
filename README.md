@@ -3,9 +3,9 @@
 A double-entry ledger REST API that never loses, invents or double-charges a cent, even when
 requests are retried or arrive at the same moment.
 
-**Live demo:** `https://<your-service>.onrender.com/docs`
+**Live demo:** <https://samuel-ledger-api.fastapicloud.dev/docs>
 
-> Free tier: first request after idle may take ~1 minute.
+> Free tier: the first request after idle may take a few seconds.
 > Demo data resets and reseeds on restart.
 
 _Demo GIF goes here._
@@ -46,8 +46,9 @@ py -3.12 -m venv .venv
 ```
 
 Open <http://127.0.0.1:8000/docs>. The first start creates `ledger.db` with five demo accounts
-(`alice`, `bob`, `carol`, `merchant_co` and `city_utilities`) and 15 sample transfers. To start over, stop the server and delete `ledger.db`. To keep the
-database somewhere else, set the `LEDGER_DB_PATH` environment variable.
+(`alice`, `bob`, `carol`, `merchant_co` and `city_utilities`) and 15 sample transfers. To start over,
+stop the server and delete `ledger.db`. To keep the database somewhere else, set the
+`LEDGER_DB_PATH` environment variable.
 
 ## Try it
 
@@ -137,8 +138,9 @@ cost and with nothing to install. In PostgreSQL:
 - Transfers that lock both accounts would lock them in a fixed order to avoid deadlocks.
 - The unique constraint on the idempotency key would settle races between simultaneous retries.
 
-**The hosted demo forgets.** Render's free tier erases local files on restart, so the demo reseeds
-itself. Real use needs persistent storage.
+**The hosted demo forgets.** Its database is a local file that is not kept across restarts, so the
+demo reseeds itself. It also runs as a single copy, because each copy would have its own database.
+Real use needs persistent storage.
 
 ### Out of scope
 
@@ -172,9 +174,13 @@ pull request.
 
 ## Deploy for free
 
-`render.yaml` describes one free Render web service and no database. In Render, choose
-**New > Blueprint** and select this repository. The project's files must be at the top level of the
-repository.
+The demo runs on [FastAPI Cloud](https://fastapicloud.com)'s free Hobby plan, with no database service
+and no environment variables.
+
+1. Create an app from this GitHub repository and leave **Root Directory** empty.
+2. Under **Compute > Autoscaling**, set **Maximum replicas** to 1, so every visitor sees the same
+   database.
+3. Under **Deployments**, choose **Deploy latest commit**. Later pushes to `main` deploy automatically.
 
 ## License
 
