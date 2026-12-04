@@ -8,7 +8,7 @@ requests are retried or arrive at the same moment.
 > Free tier: the first request after idle may take a few seconds.
 > Demo data resets and reseeds on restart.
 
-_Demo GIF goes here._
+![Sending the same $5.00 transfer twice returns the same transfer id, and Alice is charged only once](demo.gif)
 
 ## What it demonstrates
 
