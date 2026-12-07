@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ledger</title>
+    <meta name="description" content="Accounts, transfers and history on a double-entry ledger." />
+    <link rel="stylesheet" href="/static/style.css" />
+    <script type="module" src="/static/app.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap header-row">
+        <h1>Ledger</h1>
+        <p id="invariant" class="invariant" aria-live="polite">Checking the books…</p>
+        <a href="/docs">API docs</a>
+      </div>
+      <p class="wrap notice">
+        Shared public demo with pretend money. Please don't enter personal information. Data
+        resets when the server restarts.
+      </p>
+    </header>
+
+    <main id="main" class="wrap layout" tabindex="-1">
+      <section class="card" aria-labelledby="accounts-heading">
+        <h2 id="accounts-heading">Accounts</h2>
+        <p id="accounts-status" class="status" role="status"></p>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col">ID</th>
+                <th scope="col" class="number">Balance</th>
+              </tr>
+            </thead>
+            <tbody id="accounts-body"></tbody>
+          </table>
+        </div>
+        <button id="accounts-more" type="button" class="secondary" hidden>
+          Show more accounts
+        </button>
+
+        <form id="account-form" class="stack" novalidate>
+          <h3>New account</h3>
+          <div class="field">
+            <label for="account-name">Name</label>
+            <input id="account-name" name="name" maxlength="100" required autocomplete="off" />
+          </div>
+          <button type="submit">Create account</button>
+          <p id="account-result" class="result" role="status"></p>
+        </form>
+      </section>
+
+      <section class="card" aria-labelledby="money-heading">
+        <h2 id="money-heading">Move money</h2>
+        <form id="money-form" class="stack" novalidate>
+          <fieldset class="segmented">
+            <legend class="visually-hidden">Kind</legend>
+            <input type="radio" id="kind-transfer" name="kind" value="transfer" checked />
+            <label for="kind-transfer">Transfer</label>
+            <input type="radio" id="kind-deposit" name="kind" value="deposit" />
+            <label for="kind-deposit">Deposit</label>
+          </fieldset>
+
+          <div class="field" id="from-field">
+            <label for="from-account">From</label>
+            <select id="from-account" name="from_account" required></select>
+          </div>
+          <div class="field">
+            <label for="to-account">To</label>
+            <select id="to-account" name="to_account" required></select>
+          </div>
+          <div class="field">
+            <label for="amount">Amount</label>
+            <input
+              id="amount"
+              name="amount"
+              inputmode="decimal"
+              autocomplete="off"
+              placeholder="5.00"
+              aria-describedby="amount-hint"
+              required
+            />
+            <p id="amount-hint" class="hint">Up to two decimal places, such as 12.50.</p>
+          </div>
+          <div class="field">
+            <label for="description">Note <span class="optional">(optional)</span></label>
+            <input id="description" name="description" maxlength="200" autocomplete="off" />
+          </div>
+          <button type="submit" id="money-submit">Send transfer</button>
+        </form>
+
+        <div id="money-result" class="result" role="status" aria-live="polite"></div>
+        <button id="money-repeat" type="button" class="secondary" hidden>
+          Send the same request again
+        </button>
+        <p class="hint">
+          Every request carries a unique Idempotency-Key. Sending it again never moves money
+          twice.
+        </p>
+      </section>
+
+      <section class="card wide" aria-labelledby="history-heading">
+        <h2 id="history-heading">History</h2>
+        <div class="field inline">
+          <label for="history-account">Account</label>
+          <select id="history-account"></select>
+        </div>
+        <p id="history-status" class="status" role="status"></p>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">When (UTC)</th>
+                <th scope="col">Transfer</th>
+                <th scope="col" class="number">Amount</th>
+              </tr>
+            </thead>
+            <tbody id="history-body"></tbody>
+          </table>
+        </div>
+        <button id="history-more" type="button" class="secondary" hidden>Show older</button>
+      </section>
+    </main>
+  </body>
+</html>

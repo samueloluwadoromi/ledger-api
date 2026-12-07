@@ -64,8 +64,5 @@ def test_every_route_is_documented() -> None:
     assert "HTTPValidationError" not in schema["components"]["schemas"]
 
 
-def test_docs_page_and_redirect(client: TestClient) -> None:
+def test_docs_page(client: TestClient) -> None:
     assert client.get("/docs").status_code == 200
-    redirect = client.get("/", follow_redirects=False)
-    assert redirect.status_code == 307
-    assert redirect.headers["location"] == "/docs"

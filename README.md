@@ -3,7 +3,8 @@
 A double-entry ledger REST API that never loses, invents or double-charges a cent, even when
 requests are retried or arrive at the same moment.
 
-**Live demo:** <https://samuel-ledger-api.fastapicloud.dev/docs>
+**Live demo:** <https://samuel-ledger-api.fastapicloud.dev/> (web page) and
+<https://samuel-ledger-api.fastapicloud.dev/docs> (interactive API docs)
 
 > Free tier: the first request after idle may take a few seconds.
 > Demo data resets and reseeds on restart.
@@ -22,7 +23,8 @@ requests are retried or arrive at the same moment.
   at all.
 
 Built with Python 3.12, FastAPI, Pydantic and SQLite through Python's built-in `sqlite3`. No ORM and
-no database server.
+no database server. The web page is plain HTML, CSS and JavaScript served by the same app, with no
+build step and no npm packages.
 
 ## Quickstart
 
@@ -45,12 +47,32 @@ py -3.12 -m venv .venv
 .venv\Scripts\python -m uvicorn app.main:app --reload
 ```
 
-Open <http://127.0.0.1:8000/docs>. The first start creates `ledger.db` with five demo accounts
+Open <http://127.0.0.1:8000> for the web page, or <http://127.0.0.1:8000/docs> for the API docs.
+The first start creates `ledger.db` with five demo accounts
 (`alice`, `bob`, `carol`, `merchant_co` and `city_utilities`) and 15 sample transfers. To start over,
 stop the server and delete `ledger.db`. To keep the database somewhere else, set the
 `LEDGER_DB_PATH` environment variable.
 
-## Try it
+## The web page
+
+The page at `/` uses only the public API, so it works the same way any other client would.
+
+- **Accounts:** every account with its balance. Choose a name to see its history. A form creates new
+  accounts.
+- **Move money:** a transfer between two accounts, or a deposit into one. Amounts are typed in
+  dollars, such as `12.50`, and sent as whole cents. The page refuses fractions of a cent before
+  sending, and takes its upper limit from the API's own schema, so the two cannot disagree.
+- **Safe retries:** each request gets a random `Idempotency-Key`. If the connection drops or the
+  server is busy, the page keeps the key, so pressing the button again retries the same request and
+  cannot charge twice. **Send the same request again** shows this on purpose: the server returns the
+  original transfer and no money moves.
+- **History:** an account's entries, newest first, 50 at a time.
+- **The books balance:** the header checks `GET /invariants` after every change.
+
+Server text is always written as text, never as HTML. The page is sent with a strict
+`Content-Security-Policy` that allows only its own files and this API.
+
+## Try it with curl
 
 With the server running, use a second terminal. On Windows, use Git Bash or the `/docs` page.
 
@@ -88,6 +110,7 @@ charged once. Check with `curl http://127.0.0.1:8000/accounts/alice`.
 
 | Method and path | Purpose |
 |---|---|
+| `GET /` | The web page |
 | `GET /accounts` | List accounts with balances |
 | `POST /accounts` | Create an account |
 | `GET /accounts/{id}` | One account and its balance |
@@ -146,7 +169,7 @@ Real use needs persistent storage.
 
 ### Out of scope
 
-Authentication, currency exchange and a frontend. Accounts can be created in other currencies, but
+Authentication and currency exchange. Accounts can be created in other currencies, but
 the only funding account is in USD, so only USD accounts can receive deposits. The public demo has no
 logins: anyone can create accounts and move its pretend money.
 
@@ -162,6 +185,7 @@ with separate idempotency keys for each customer, and balance snapshots.
 ```bash
 ruff check .
 pytest -q
+node --test tests/money.test.mjs
 ```
 
 **Windows (PowerShell)**
@@ -169,9 +193,11 @@ pytest -q
 ```powershell
 .venv\Scripts\python -m ruff check .
 .venv\Scripts\python -m pytest -q
+node --test tests/money.test.mjs
 ```
 
-Each test uses its own temporary database. GitHub Actions runs the same two checks on every push and
+The last command tests the web page's amount parsing and needs Node.js 24, with no packages to
+install. Each test uses its own temporary database. GitHub Actions runs the same three checks on every push and
 pull request.
 
 ## Deploy for free

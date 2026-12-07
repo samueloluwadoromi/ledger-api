@@ -3,10 +3,12 @@
 import sqlite3
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager, closing
+from pathlib import Path as FilePath
 from typing import Annotated
 
 from fastapi import Body, Depends, FastAPI, Header, Path, Query, Response
-from fastapi.responses import RedirectResponse
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from app import docs, ledger
 from app.db import connect, init_db
@@ -39,12 +41,23 @@ app = FastAPI(
     title="Ledger API",
     summary="Double-entry accounts, transfers, balances and history.",
     description=docs.API_DESCRIPTION,
-    version="1.0.0",
+    version="1.1.0",
     openapi_tags=docs.TAGS,
     swagger_ui_parameters={"tryItOutEnabled": True},
     lifespan=lifespan,
 )
 register_error_handlers(app)
+
+STATIC_DIRECTORY = FilePath(__file__).parent / "static"
+app.mount("/static", StaticFiles(directory=STATIC_DIRECTORY), name="static")
+# The page loads only its own files and talks only to this API. The /docs page loads its
+# scripts from a CDN, so this policy is set on the page alone, not on every response.
+PAGE_HEADERS = {
+    "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; base-uri 'none'; "
+    "form-action 'self'; frame-ancestors 'none'; object-src 'none'",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+}
 
 
 def get_connection() -> Iterator[sqlite3.Connection]:
@@ -79,9 +92,11 @@ PageLimit = Annotated[int, Query(ge=1, le=200, description="Most items to return
 MAX_POSITION = 2**63 - 1
 
 
-@app.get("/", include_in_schema=False)
-def redirect_to_docs() -> RedirectResponse:
-    return RedirectResponse("/docs")
+# HEAD too, so link checkers and uptime monitors that send it see the page exists.
+@app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
+def web_page() -> FileResponse:
+    """The web page for people. Programs use the API below, documented at /docs."""
+    return FileResponse(STATIC_DIRECTORY / "index.html", headers=PAGE_HEADERS)
 
 
 @app.get(
