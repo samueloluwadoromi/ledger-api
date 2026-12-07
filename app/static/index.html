@@ -5,124 +5,219 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Ledger</title>
     <meta name="description" content="Accounts, transfers and history on a double-entry ledger." />
+    <meta name="theme-color" content="#f7f7f5" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0e0f12" media="(prefers-color-scheme: dark)" />
     <link rel="stylesheet" href="/static/style.css" />
     <script type="module" src="/static/app.js"></script>
   </head>
   <body>
-    <a class="skip-link" href="#main">Skip to content</a>
-    <header class="site-header">
-      <div class="wrap header-row">
-        <h1>Ledger</h1>
-        <p id="invariant" class="invariant" aria-live="polite">Checking the books…</p>
-        <a href="/docs">API docs</a>
+    <a class="skip-link" href="#account-panel">Skip to the account</a>
+
+    <header class="topbar">
+      <div class="shell topbar-row">
+        <a class="brand" href="/">
+          <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="9" />
+            <path d="M10 9v14h12" />
+            <path d="M15 14h7M15 18.5h5" />
+          </svg>
+          <span>Ledger</span>
+        </a>
+        <p id="invariant" class="pill" data-tone="neutral" aria-live="polite">
+          <span class="pill-dot" aria-hidden="true"></span>
+          <span id="invariant-text">Checking the books…</span>
+        </p>
+        <a class="topbar-link" href="/docs">API docs</a>
       </div>
-      <p class="wrap notice">
-        Shared public demo with pretend money. Please don't enter personal information. Data
-        resets when the server restarts.
-      </p>
     </header>
 
-    <main id="main" class="wrap layout" tabindex="-1">
-      <section class="card" aria-labelledby="accounts-heading">
-        <h2 id="accounts-heading">Accounts</h2>
-        <p id="accounts-status" class="status" role="status"></p>
-        <div class="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Name</th>
-                <th scope="col">ID</th>
-                <th scope="col" class="number">Balance</th>
-              </tr>
-            </thead>
-            <tbody id="accounts-body"></tbody>
-          </table>
+    <p class="shell demo-note">
+      A shared demo with pretend money. Please don't enter personal information. Everything
+      resets when the server restarts.
+    </p>
+
+    <div class="shell layout">
+      <aside class="sidebar" aria-labelledby="accounts-heading">
+        <section class="summary" aria-label="Summary">
+          <p class="eyebrow">Held in accounts</p>
+          <p id="total-held" class="summary-value">—</p>
+          <p id="account-count" class="muted"></p>
+        </section>
+
+        <div class="sidebar-head">
+          <h2 id="accounts-heading">Accounts</h2>
+          <button id="open-new-account" type="button" class="button ghost small">
+            <span aria-hidden="true">+</span> New
+          </button>
         </div>
-        <button id="accounts-more" type="button" class="secondary" hidden>
+        <p id="accounts-status" class="status" role="status"></p>
+        <ul id="account-list" class="account-list"></ul>
+        <button id="accounts-more" type="button" class="button ghost wide" hidden>
           Show more accounts
         </button>
+      </aside>
 
-        <form id="account-form" class="stack" novalidate>
-          <h3>New account</h3>
-          <div class="field">
-            <label for="account-name">Name</label>
-            <input id="account-name" name="name" maxlength="100" required autocomplete="off" />
+      <main id="account-panel" class="panel" tabindex="-1" aria-labelledby="account-name">
+        <section class="hero">
+          <div class="hero-identity">
+            <span id="account-avatar" class="avatar large" aria-hidden="true"></span>
+            <div>
+              <h1 id="account-name">Loading…</h1>
+              <p class="muted id-line">
+                <code id="account-id"></code>
+                <button id="copy-account-id" type="button" class="icon-button" hidden>
+                  Copy ID
+                </button>
+              </p>
+            </div>
           </div>
-          <button type="submit">Create account</button>
-          <p id="account-result" class="result" role="status"></p>
-        </form>
-      </section>
+          <p class="eyebrow">Available balance</p>
+          <p id="account-balance" class="balance">—</p>
+          <div class="hero-actions">
+            <button id="open-send" type="button" class="button primary">Send money</button>
+            <button id="open-deposit" type="button" class="button secondary">Add money</button>
+          </div>
+        </section>
 
-      <section class="card" aria-labelledby="money-heading">
-        <h2 id="money-heading">Move money</h2>
-        <form id="money-form" class="stack" novalidate>
-          <fieldset class="segmented">
-            <legend class="visually-hidden">Kind</legend>
-            <input type="radio" id="kind-transfer" name="kind" value="transfer" checked />
-            <label for="kind-transfer">Transfer</label>
-            <input type="radio" id="kind-deposit" name="kind" value="deposit" />
-            <label for="kind-deposit">Deposit</label>
-          </fieldset>
+        <section class="activity" aria-labelledby="activity-heading">
+          <h2 id="activity-heading">Activity</h2>
+          <p id="history-status" class="status" role="status"></p>
+          <div id="history-list" class="history"></div>
+          <button id="history-more" type="button" class="button ghost wide" hidden>
+            Show older activity
+          </button>
+        </section>
+      </main>
+    </div>
 
+    <dialog id="money-dialog" class="sheet" aria-labelledby="money-title">
+      <form id="money-form" novalidate>
+        <div class="sheet-head">
+          <h2 id="money-title">Send money</h2>
+          <button type="button" class="icon-button close" data-close aria-label="Close">
+            ✕
+          </button>
+        </div>
+
+        <fieldset class="segmented">
+          <legend class="visually-hidden">Kind of payment</legend>
+          <input type="radio" id="kind-transfer" name="kind" value="transfer" checked />
+          <label for="kind-transfer">Transfer</label>
+          <input type="radio" id="kind-deposit" name="kind" value="deposit" />
+          <label for="kind-deposit">Deposit</label>
+        </fieldset>
+
+        <div class="route">
           <div class="field" id="from-field">
             <label for="from-account">From</label>
             <select id="from-account" name="from_account" required></select>
           </div>
+          <button
+            id="swap-accounts"
+            type="button"
+            class="icon-button swap"
+            aria-label="Swap from and to"
+          >
+            ⇅
+          </button>
           <div class="field">
             <label for="to-account">To</label>
             <select id="to-account" name="to_account" required></select>
           </div>
-          <div class="field">
-            <label for="amount">Amount</label>
+        </div>
+
+        <div class="field">
+          <label for="amount">Amount</label>
+          <div class="amount-input">
+            <span id="currency-symbol" aria-hidden="true">$</span>
             <input
               id="amount"
               name="amount"
               inputmode="decimal"
               autocomplete="off"
-              placeholder="5.00"
+              placeholder="0.00"
               aria-describedby="amount-hint"
               required
             />
-            <p id="amount-hint" class="hint">Up to two decimal places, such as 12.50.</p>
           </div>
-          <div class="field">
-            <label for="description">Note <span class="optional">(optional)</span></label>
-            <input id="description" name="description" maxlength="200" autocomplete="off" />
+          <div class="chips" role="group" aria-label="Quick amounts">
+            <button type="button" class="chip" data-amount="10">10</button>
+            <button type="button" class="chip" data-amount="25">25</button>
+            <button type="button" class="chip" data-amount="50">50</button>
+            <button type="button" class="chip" data-amount="100">100</button>
           </div>
-          <button type="submit" id="money-submit">Send transfer</button>
-        </form>
+          <p id="amount-hint" class="hint">Up to two decimal places, such as 12.50.</p>
+        </div>
 
-        <div id="money-result" class="result" role="status" aria-live="polite"></div>
-        <button id="money-repeat" type="button" class="secondary" hidden>
+        <div class="field">
+          <label for="description">Note <span class="optional">(optional)</span></label>
+          <input
+            id="description"
+            name="description"
+            maxlength="200"
+            autocomplete="off"
+            placeholder="What's it for?"
+          />
+        </div>
+
+        <p id="money-error" class="form-error" role="alert"></p>
+        <button type="submit" id="money-submit" class="button primary wide">Send</button>
+        <p class="hint center">
+          Protected against double charges: every payment carries a unique key, so retrying is
+          always safe.
+        </p>
+      </form>
+
+      <div id="receipt" class="receipt" hidden>
+        <div class="receipt-icon" aria-hidden="true">✓</div>
+        <h2 id="receipt-title" tabindex="-1">Sent</h2>
+        <p id="receipt-amount" class="receipt-amount"></p>
+        <p id="receipt-route" class="muted"></p>
+        <dl class="receipt-details">
+          <div>
+            <dt>Transfer ID</dt>
+            <dd>
+              <code id="receipt-id"></code>
+              <button id="copy-receipt-id" type="button" class="icon-button">Copy</button>
+            </dd>
+          </div>
+        </dl>
+        <p id="receipt-replay" class="replay-note" role="status"></p>
+        <button id="receipt-done" type="button" class="button primary wide">Done</button>
+        <button id="money-repeat" type="button" class="button ghost wide">
           Send the same request again
         </button>
-        <p class="hint">
-          Every request carries a unique Idempotency-Key. Sending it again never moves money
-          twice.
+        <p class="hint center">
+          This shows the protection at work: the server recognises the key and moves no money.
         </p>
-      </section>
+      </div>
+    </dialog>
 
-      <section class="card wide" aria-labelledby="history-heading">
-        <h2 id="history-heading">History</h2>
-        <div class="field inline">
-          <label for="history-account">Account</label>
-          <select id="history-account"></select>
+    <dialog id="account-dialog" class="sheet" aria-labelledby="new-account-title">
+      <form id="account-form" novalidate>
+        <div class="sheet-head">
+          <h2 id="new-account-title">New account</h2>
+          <button type="button" class="icon-button close" data-close aria-label="Close">
+            ✕
+          </button>
         </div>
-        <p id="history-status" class="status" role="status"></p>
-        <div class="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">When (UTC)</th>
-                <th scope="col">Transfer</th>
-                <th scope="col" class="number">Amount</th>
-              </tr>
-            </thead>
-            <tbody id="history-body"></tbody>
-          </table>
+        <div class="field">
+          <label for="account-name-input">Name</label>
+          <input
+            id="account-name-input"
+            name="name"
+            maxlength="100"
+            required
+            autocomplete="off"
+            placeholder="e.g. Dave"
+          />
         </div>
-        <button id="history-more" type="button" class="secondary" hidden>Show older</button>
-      </section>
-    </main>
+        <p id="account-error" class="form-error" role="alert"></p>
+        <button type="submit" class="button primary wide">Create account</button>
+        <p class="hint center">New accounts start at $0.00. Add money to get going.</p>
+      </form>
+    </dialog>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
   </body>
 </html>

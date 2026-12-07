@@ -1,6 +1,6 @@
 import pytest
 from fastapi.testclient import TestClient
-from helpers import assert_error, create_account, deposit, transfer
+from helpers import assert_error, create_account, deposit, key_header, transfer
 
 from app.ledger import EXTERNAL_FUNDING_ID
 
@@ -76,3 +76,25 @@ def test_entries_newest_first_with_paging(client: TestClient) -> None:
 def test_entries_rejects_invalid_paging(client: TestClient, params: dict) -> None:
     response = client.get(f"/accounts/{EXTERNAL_FUNDING_ID}/entries", params=params)
     assert_error(response, 422, "validation_error")
+
+
+def test_entries_name_the_other_side_and_the_note(client: TestClient) -> None:
+    alice = create_account(client, "Alice")
+    bob = create_account(client, "Bob")
+    deposit(client, alice, 1000)
+    response = client.post(
+        "/transfers",
+        json={"from_account": alice, "to_account": bob, "amount_cents": 300, "description": "Tea"},
+        headers=key_header(),
+    )
+    assert response.status_code == 201, response.text
+
+    sent, deposited = client.get(f"/accounts/{alice}/entries").json()
+    assert (sent["counterparty_account"], sent["counterparty_name"]) == (bob, "Bob")
+    assert sent["description"] == "Tea"
+    assert deposited["counterparty_account"] == EXTERNAL_FUNDING_ID
+    assert deposited["counterparty_name"] == "External Funding"
+    assert deposited["description"] is None
+
+    [received] = client.get(f"/accounts/{bob}/entries").json()
+    assert (received["counterparty_account"], received["amount_cents"]) == (alice, 300)

@@ -57,17 +57,23 @@ stop the server and delete `ledger.db`. To keep the database somewhere else, set
 
 The page at `/` uses only the public API, so it works the same way any other client would.
 
-- **Accounts:** every account with its balance. Choose a name to see its history. A form creates new
-  accounts.
-- **Move money:** a transfer between two accounts, or a deposit into one. Amounts are typed in
-  dollars, such as `12.50`, and sent as whole cents. The page refuses fractions of a cent before
-  sending, and takes its upper limit from the API's own schema, so the two cannot disagree.
-- **Safe retries:** each request gets a random `Idempotency-Key`. If the connection drops or the
-  server is busy, the page keeps the key, so pressing the button again retries the same request and
-  cannot charge twice. **Send the same request again** shows this on purpose: the server returns the
-  original transfer and no money moves.
-- **History:** an account's entries, newest first, 50 at a time.
-- **The books balance:** the header checks `GET /invariants` after every change.
+- **Accounts:** a list with balances and the total held, and a button to create a new account.
+  Choosing an account shows its balance and activity. Its address ends in `#alice`, so a link
+  opens the same account.
+- **Send money and Add money** open a short form. Amounts are typed in dollars, such as `12.50`, or
+  chosen from quick amounts, and are sent as whole cents. The page refuses fractions of a cent
+  before sending, and takes its upper limit from the API's own schema, so the two cannot disagree.
+  Refusals are explained in plain words, such as "Not enough money. Alice has $18.16 available."
+- **Receipt:** the amount, who paid whom, and the transfer id with a copy button.
+- **Safe retries:** each payment gets a random `Idempotency-Key`. If the connection drops or the
+  server is busy, the page keeps the key, so pressing Send again retries the same request and
+  cannot charge twice. **Send the same request again** on the receipt shows this on purpose: the
+  server returns the original transfer and no money moves.
+- **Activity:** an account's entries grouped by day, with who was paid or who paid, the note, and
+  the time in your own time zone. Older activity loads 50 entries at a time.
+- **The books balance:** the badge at the top checks `GET /invariants` after every change.
+- Light and dark themes follow the device. Forms open as a sheet from the bottom on phones. Every
+  control works with a keyboard, and the page passes automated WCAG 2.2 AA checks.
 
 Server text is always written as text, never as HTML. The page is sent with a strict
 `Content-Security-Policy` that allows only its own files and this API.
@@ -114,7 +120,7 @@ charged once. Check with `curl http://127.0.0.1:8000/accounts/alice`.
 | `GET /accounts` | List accounts with balances |
 | `POST /accounts` | Create an account |
 | `GET /accounts/{id}` | One account and its balance |
-| `GET /accounts/{id}/entries` | Account history, newest first |
+| `GET /accounts/{id}/entries` | Account history, newest first, with the other account and the note |
 | `POST /transfers` | Move money (needs `Idempotency-Key`) |
 | `GET /transfers/{id}` | One transfer |
 | `POST /deposits` | Add money from `external_funding` (needs `Idempotency-Key`) |

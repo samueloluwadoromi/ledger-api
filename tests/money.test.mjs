@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { formatCents, parseAmountToCents } from "../app/static/money.js";
+import { currencySymbol, formatCents, parseAmountToCents } from "../app/static/money.js";
 
 const MAX = 100_000_000;
 
@@ -31,4 +31,10 @@ test("formats cents with two decimals in the account's currency", () => {
   assert.equal(formatCents(-500, "USD"), "-$5.00");
   assert.equal(formatCents(5, "USD"), "$0.05");
   assert.equal(formatCents(1050, "JPY"), "¥10.50");
+});
+
+test("shows the currency's symbol, or its code when it has none", () => {
+  assert.equal(currencySymbol("USD"), "$");
+  assert.equal(currencySymbol("EUR"), "€");
+  assert.equal(currencySymbol("CHF"), "CHF");
 });

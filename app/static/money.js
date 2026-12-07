@@ -27,3 +27,9 @@ export function formatCents(cents, currency) {
     maximumFractionDigits: 2,
   }).format(cents / 100);
 }
+
+/** The symbol shown before an amount in this currency, such as "$" or "€". */
+export function currencySymbol(currency) {
+  const parts = new Intl.NumberFormat("en-US", { style: "currency", currency }).formatToParts(0);
+  return parts.find((part) => part.type === "currency")?.value ?? currency;
+}

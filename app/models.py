@@ -93,6 +93,18 @@ class Entry(BaseModel):
     transfer_id: TransferId
     account_id: Annotated[str, Field(examples=["alice"])]
     amount_cents: SignedCents
+    counterparty_account: Annotated[
+        str,
+        Field(
+            description="The other side: who was paid, or who paid. `external_funding` for a "
+            "deposit.",
+            examples=["merchant_co"],
+        ),
+    ]
+    counterparty_name: Annotated[str, Field(examples=["Merchant Co"])]
+    description: Annotated[
+        str | None, Field(description="The transfer's note.", examples=["Lunch"])
+    ]
     created_at: Timestamp
 
 

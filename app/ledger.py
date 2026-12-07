@@ -73,10 +73,17 @@ def list_entries(
 ) -> list[Entry]:
     """One account's entries, newest first, optionally only those older than before_id."""
     get_account(connection, account_id)
-    older_than = "" if before_id is None else "AND id < :before_id"
+    older_than = "" if before_id is None else "AND entries.id < :before_id"
+    # Both joins are by primary key, so the history still reads one index range of entries.
     rows = connection.execute(
-        f"SELECT * FROM entries WHERE account_id = :account_id {older_than} "
-        "ORDER BY id DESC LIMIT :limit",
+        "SELECT entries.*, transfers.description, counterparty.id AS counterparty_account, "
+        "counterparty.name AS counterparty_name "
+        "FROM entries "
+        "JOIN transfers ON transfers.id = entries.transfer_id "
+        "JOIN accounts AS counterparty ON counterparty.id = CASE "
+        "WHEN entries.amount_cents < 0 THEN transfers.to_account ELSE transfers.from_account END "
+        f"WHERE entries.account_id = :account_id {older_than} "
+        "ORDER BY entries.id DESC LIMIT :limit",
         {"account_id": account_id, "before_id": before_id, "limit": limit},
     )
     return [Entry(**row) for row in rows]
